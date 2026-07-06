@@ -36,7 +36,8 @@ X_FRAME_OPTIONS = 'SAMEORIGIN'
 
 ALLOWED_HOSTS = ['8000-jamieb92-minifolio-pp4-u1uugib5fn.us2.codeanyapp.com',
                  '8001-jamieb92-minifolio-pp4-u1uugib5fn.us2.codeanyapp.com',
-                 'minifolioapp-b0e53ffaa426.herokuapp.com']
+                 'minifolioapp-b0e53ffaa426.herokuapp.com',
+                 'minifolio-pp4.onrender.com']
 
 
 # Application definition
