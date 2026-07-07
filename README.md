@@ -5,7 +5,7 @@
 
 Welcome to MiniFolio, an online platform that brings together the vibrant worlds of board game miniatures and Warhammer figurines. MiniFolio empowers enthusiasts and artists to proudly showcase their meticulously painted creations, engage with a community, and find inspiration in the artistry of miniature gaming.
 <br>
-Live Site <a href="https://minifolioapp-b0e53ffaa426.herokuapp.com/">MiniFolio</a> 
+Live Site <a href="https://minifolio-pp4.onrender.com/">MiniFolio</a> 
 <br>
 
 
@@ -558,40 +558,48 @@ Unfortunetly I ran out of time to fix this.
 
 ## Deployment:
 
-### ElephantSQL:
+MiniFolio was originally deployed on Heroku, which discontinued its free tier. It has since been re-deployed on Render (site hosting) with Neon (database) and Cloudinary (static/media file hosting), all on free tiers.
 
-* Navigate to https://www.elephantsql.com/
-* Click Login/Creat a account.
-* Click "Create New Instance".
-* Create a name for the instance.
-* Select Tiny Turtle.
-* Leave Tags empty and click "Select Region".
-* Select your region.
-* Click Review in the bottom right corner.
-* Click Create instance.
-* Click on your newly created instance.
-* Copy the URL and paste into your project and Heroku
+### Neon (Database):
 
-### Heroku:
+* Navigate to https://neon.com/ and sign up/log in.
+* Click "Create a project" and give it a name (e.g. `minifolio-pp4`).
+* Once created, copy the connection string shown on the project dashboard (starts with `postgresql://`) — this is your `DATABASE_URL`.
 
-* Navigate to Heroku and create an account if not already registered.
-* Click the "New" button.
-* Select "Create New App."
-* Provide an app name.
-* Choose a region and click "Create App."
-* Go to the "Settings" tab and click "Reveal Config Vars."
-* Add the following configuration variables:
-    * SECRET_KEY: (Your secret key)
-    * DATABASE_URL: (You should already have this if you created an elephantSQL PostGresdb)
-    * CLOUNDINARY_URL: (Cloudinary API URL)
-    * PORT: 8000
-    * Click the "Deploy" tab.
-* Scroll down to "Connect to GitHub" and sign in/authorize when prompted.
-* In the search box, locate the repository you wish to deploy and click "Connect."
-* Scroll down to "Manual Deploy" and select the main branch.
-* Click "Deploy."
-* The app should now be successfully deployed.
-* <a href="https://minifolioapp-b0e53ffaa426.herokuapp.com/">Live Site</a> 
+### Cloudinary (Static & Media File Hosting):
+
+* Navigate to https://cloudinary.com/ and sign up/log in.
+* From the Dashboard, copy the "API Environment variable" value (starts with `cloudinary://`) — this is your `CLOUDINARY_URL`.
+
+### Render (Site Hosting):
+
+* Navigate to https://render.com/ and sign up/log in.
+* Click "New +" then "Web Service".
+* Connect your GitHub account and select this repository.
+* Set the following:
+    * Runtime: Python 3
+    * Build Command: `pip install -r requirements.txt`
+    * Start Command: `python manage.py migrate --skip-checks && python manage.py collectstatic --noinput && gunicorn minifolio.wsgi --bind 0.0.0.0:$PORT`
+* Under the "Environment" tab, add the following environment variables:
+    * `SECRET_KEY`: (a freshly generated secret key — do not reuse an old one)
+    * `DATABASE_URL`: (the Neon connection string from above)
+    * `CLOUDINARY_URL`: (the Cloudinary URL from above)
+    * `PYTHON_VERSION`: `3.10.13` (this project uses Django 3.2, which isn't guaranteed to work on newer Python versions)
+* Click "Create Web Service". Render will build and deploy automatically from the connected branch on every push.
+* Once deployed, add the assigned `.onrender.com` domain to `ALLOWED_HOSTS` in `settings.py`, commit, and push.
+* <a href="https://minifolio-pp4.onrender.com/">Live Site</a>
+
+**Notes on the Start Command above:**
+* Render's free tier does not include interactive Shell access, so one-off management commands (`migrate`, `collectstatic`) are chained directly into the Start Command instead of being run manually.
+* `--skip-checks` is required on the first `migrate` run: Django's system checks import the URL config before the database tables exist, and one of this project's views queries the database at import time — without `--skip-checks`, the very first deploy on an empty database deadlocks.
+* Render provides the port to bind to via a `$PORT` environment variable — `gunicorn minifolio.wsgi --bind 0.0.0.0:$PORT` binds to it explicitly, since gunicorn's default (`127.0.0.1:8000`) isn't reachable by Render's router.
+
+**Creating an admin superuser (no Shell access on the free tier):**
+* Temporarily add `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, and `DJANGO_SUPERUSER_PASSWORD` environment variables in Render.
+* Temporarily extend the Start Command to `... && python manage.py createsuperuser --noinput; gunicorn minifolio.wsgi --bind 0.0.0.0:$PORT` (note the `;` rather than `&&` before `gunicorn`, so a future redeploy won't fail once the user already exists).
+* Once you've confirmed you can log into `/admin/`, remove the three `DJANGO_SUPERUSER_*` environment variables and simplify the Start Command back down again.
+
+**Free tier limitation:** Render's free web services spin down after 15 minutes without traffic. The first request after a period of inactivity can take 30–60 seconds while the service wakes back up.
 
 
 ## Technolgies Used
@@ -607,8 +615,8 @@ Unfortunetly I ran out of time to fix this.
 * Bootstrap(Navbar & Carosel)
 * Cloudinary (Static File Hosting)
 * Postgres SQL (Database)
-* Elephant SQL (DataBase Hosting) 
-* Heroku (Site Hosting)
+* Neon (Database Hosting)
+* Render (Site Hosting)
 * DbVisualizer
 
 ## Dependancies installed
